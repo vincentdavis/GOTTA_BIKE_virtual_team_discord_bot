@@ -15,6 +15,7 @@ A Discord bot for managing Zwift racing teams. Built with [py-cord](https://docs
 | `/my_profile` | View your ZwiftPower and Zwift Racing profile | Team Member | |
 | `/teammate_profile` | Search and view a teammate's profile | Team Member | |
 | `/in_channel` | Get filtered roster link for members in current channel | Team Member | |
+| `/availability` | Ask your squad to check their availability for the next race (race series only) | Team Member | Posts in the squad's channel |
 | `/sync_my_roles` | Sync your Discord roles to the team database | Everyone | |
 | `/sync_roles` | Manually sync all guild roles to the database | Administrator | |
 | `/sync_members` | Sync all guild members to the database | Administrator | |
@@ -128,6 +129,7 @@ docker run --env-file .env coalition-bot
 │       ├── config_manager.py # Fetches bot config from Django API
 │       ├── diagnostics.py    # /diag debug command
 │       ├── in_channel.py     # /in_channel filtered roster command
+│       ├── availability.py   # /availability post and its button
 │       ├── join_coalition.py # /join_the_coalition membership application
 │       ├── member_sync.py    # /sync_members, periodic member push, member-leave hook
 │       ├── role_sync.py      # Role syncing commands and listeners

@@ -39,6 +39,7 @@ COGS = [
     "src.cogs.welcome",
     "src.cogs.videos",
     "src.cogs.connect_zwift",
+    "src.cogs.availability",
 ]
 
 
