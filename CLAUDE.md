@@ -37,6 +37,7 @@ docker run coalition-bot
 - `about.py` - `/help` command
 - `audio_channel.py` - `/audio_channel` command (find companion voice channel)
 - `availability.py` - `/availability` command and its "Mine is right" button (see Availability Posts below)
+- `lets_race.py` - `/lets_race` command (see Lets Race below)
 - `connect_zwift.py` - `/connect_zwift` command (link to the app's Connect to Zwift page)
 - `config_manager.py` - Fetches bot configuration from Django API (channel IDs, welcome messages, etc.)
 - `diagnostics.py` - `/diag` debug command (DEBUG mode only)
@@ -54,6 +55,7 @@ docker run coalition-bot
 |---------|------------|-------|
 | `/audio_channel` | Everyone | |
 | `/availability` | Team Member | The platform decides who may post for a squad |
+| `/lets_race` | Team Member | Only works in a thread linked to a scheduled race |
 | `/connect_zwift` | Everyone | Plain link; the app's own login gates the page |
 | `/help` | Team Member | |
 | `/join_the_coalition` | Everyone | |
@@ -102,6 +104,12 @@ Two paths, each matching an endpoint on the platform:
 - `POST {DBOT_API_URL}/availability` with `channel_id` (a thread's parent), `bot_user_id` and, after a `choose` answer, `squad_id`. The platform refuses when `bot_user_id` is not the bot it posts as: its button presses go to the account that posted, so **the platform's `DISCORD_BOT_TOKEN` must be this bot's `DISCORD_TOKEN`**.
 - `POST {DBOT_API_URL}/availability/confirm` with `message_id`, for the button. `ConfirmView` is never sent, only registered with `bot.add_view`, and found by the button id `availability:confirm`, which must match the platform's.
 - Timeout is 30s, not the usual 10s: the platform calls Discord before it answers.
+
+### Lets Race (`src/cogs/lets_race.py`)
+
+`/lets_race` posts a race's start time, course link and voice channel in the race's thread, as a **public reply from this bot** that mentions nobody. `GET {DBOT_API_URL}/lets_race` takes `channel_id` (**the thread itself**, not its parent: the platform finds the race by its thread link) and, when one matches, `voice_channel_id` from `companion_voice_channel` (shared with `/audio_channel`), used only when the squad has no voice channel on the site. The platform words the message.
+
+The answer's `status` is `ready` or `refused`. The reply is deferred publicly, and Discord makes the first follow-up as public as the deferral, so a refusal deletes the deferred reply before it answers privately.
 
 Tests: `uv run python -m unittest` (`tests/`).
 

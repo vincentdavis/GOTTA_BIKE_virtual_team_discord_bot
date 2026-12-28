@@ -5,6 +5,26 @@ import logfire
 from discord.ext import commands
 
 
+def companion_voice_channel(guild: discord.Guild, channel) -> discord.VoiceChannel | None:
+    """Find the voice channel that goes with a text channel: the first whose name contains its name.
+
+    Args:
+        guild: The Discord server.
+        channel: The text channel, or a thread, which counts as its parent channel. None, or
+            a channel without a name, matches nothing.
+
+    Returns:
+        The voice channel, or None.
+
+    """
+    if isinstance(channel, discord.Thread) and channel.parent:
+        channel = channel.parent
+    text_name = (getattr(channel, "name", None) or "").lower()
+    if not text_name:
+        return None
+    return next((voice for voice in guild.voice_channels if text_name in voice.name.lower()), None)
+
+
 class AudioChannel(commands.Cog):
     """Cog for finding the audio companion channel for the current text channel."""
 
@@ -15,20 +35,10 @@ class AudioChannel(commands.Cog):
     @discord.option("private", description="Only show the response to you", type=bool, default=False)
     async def audio_channel(self, ctx: discord.ApplicationContext, private: bool):
         """Find and link the audio companion channel for the current channel."""
-        if not ctx.guild or not ctx.channel or not hasattr(ctx.channel, "name"):
-            await ctx.respond("No matching audio channel was found.", ephemeral=True)
+        voice = companion_voice_channel(ctx.guild, ctx.channel) if ctx.guild else None
+        if voice:
+            await ctx.respond(voice.mention, ephemeral=private)
             return
-
-        # If used in a thread, resolve to the parent channel
-        channel = ctx.channel
-        if isinstance(channel, discord.Thread) and channel.parent:
-            channel = channel.parent
-
-        text_name = channel.name.lower()
-        for ch in ctx.guild.voice_channels:
-            if text_name in ch.name.lower():
-                await ctx.respond(ch.mention, ephemeral=private)
-                return
 
         await ctx.respond("No matching audio channel was found.", ephemeral=True)
 
