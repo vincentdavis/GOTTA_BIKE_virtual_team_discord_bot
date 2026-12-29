@@ -1,20 +1,23 @@
-"""Team links cog for fetching team link magic URLs."""
+"""Team links cog: links to the app's Team Links page."""
 
 import os
 
 import discord
-import httpx
 import logfire
 from discord.ext import commands
 
+DEFAULT_TEAM_LINKS_URL = "https://app.coalitionracing.com/team/links/"
+
 
 class TeamLinks(commands.Cog):
-    """Cog for team link commands."""
+    """Cog for pointing team members at the app's Team Links page."""
 
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        self.api_url = os.getenv("DBOT_API_URL", "http://localhost:8000/api/dbot")
-        self.api_key = os.getenv("DBOT_AUTH_KEY", "")
+        # A plain link, so no API round-trip: the page is behind the app's own login. The bot
+        # must never hand out a link that signs somebody in -- see connect_zwift.py for the
+        # same approach.
+        self.team_links_url = os.getenv("APP_TEAM_LINKS_URL", DEFAULT_TEAM_LINKS_URL)
         # Fallback to env var, but prefer server_config at runtime
         self._env_team_member_role_id = os.getenv("TEAM_MEMBER_ROLE_ID", "")
 
@@ -41,13 +44,10 @@ class TeamLinks(commands.Cog):
 
     @discord.slash_command(name="team_links", description="Get a link to the team links page")
     async def team_links(self, ctx: discord.ApplicationContext):
-        """Generate a magic link to the team links page."""
-        await ctx.defer(ephemeral=True)
-
-        guild = ctx.guild
+        """Reply with a link to the app's Team Links page."""
         member = ctx.author
 
-        if not guild or not isinstance(member, discord.Member):
+        if not ctx.guild or not isinstance(member, discord.Member):
             await ctx.respond("This command can only be used in a server.", ephemeral=True)
             return
 
@@ -55,55 +55,15 @@ class TeamLinks(commands.Cog):
             await ctx.respond("You need the Team Member role to use this command.", ephemeral=True)
             return
 
-        headers = {
-            "X-API-Key": self.api_key,
-            "X-Guild-Id": str(guild.id),
-            "X-Discord-User-Id": str(member.id),
-        }
+        embed = discord.Embed(
+            title="Team Links",
+            description=f"[Open the Team Links page]({self.team_links_url})",
+            color=discord.Color.blue(),
+        )
+        embed.set_footer(text="You may be asked to sign in to the team app first.")
 
-        try:
-            async with httpx.AsyncClient() as client:
-                response = await client.get(
-                    f"{self.api_url}/team_links",
-                    headers=headers,
-                    timeout=10.0,
-                )
-
-                if response.status_code == 200:
-                    data = response.json()
-                    magic_link = data.get("magic_link_url", "")
-                    expires_in = data.get("expires_in_seconds", 300)
-
-                    await ctx.respond(
-                        f"Here's your personal link to the Team Links page:\n\n"
-                        f"{magic_link}\n\n"
-                        f"This link expires in {expires_in // 60} minutes and can only be used once.",
-                        ephemeral=True,
-                    )
-                elif response.status_code == 404:
-                    data = response.json()
-                    message = data.get("message", "User not found")
-                    await ctx.respond(
-                        f"Could not generate link: {message}\n\n"
-                        "Please make sure you have an account on the team website.",
-                        ephemeral=True,
-                    )
-                else:
-                    await ctx.respond(
-                        f"Failed to generate link. Server returned status {response.status_code}.",
-                        ephemeral=True,
-                    )
-
-        except httpx.TimeoutException:
-            await ctx.respond(
-                "Request timed out. Please try again later.",
-                ephemeral=True,
-            )
-        except httpx.RequestError as e:
-            await ctx.respond(
-                f"Failed to connect to the API: {e}",
-                ephemeral=True,
-            )
+        logfire.info("Team links requested", discord_user_id=str(member.id), guild_id=str(ctx.guild.id))
+        await ctx.respond(embed=embed, ephemeral=True)
 
     async def cog_command_error(self, ctx: discord.ApplicationContext, error: Exception):
         """Handle errors for commands in this cog."""
@@ -119,4 +79,5 @@ class TeamLinks(commands.Cog):
 
 
 def setup(bot: commands.Bot):
+    """Load the TeamLinks cog."""
     bot.add_cog(TeamLinks(bot))

@@ -45,7 +45,7 @@ docker run coalition-bot
 - `join_coalition.py` - `/join_the_coalition` membership application with multi-select form
 - `member_sync.py` - Guild member state to Django: the full push (`/sync_members` and a periodic loop) and the leave hook (see Guild Member Sync below)
 - `role_sync.py` - Syncs Discord roles to Django API (`/sync_roles`, `/sync_my_roles`)
-- `team_links.py` - Magic link generation (`/team_links`)
+- `team_links.py` - `/team_links` command (link to the app's Team Links page; a plain link, never one that signs the caller in)
 - `welcome.py` - Sends welcome message to new members, `/test_welcome` command, handles Join button
 - `zwiftpower.py` - ZwiftPower/ZwiftRacing profile commands (`/my_profile`, `/teammate_profile`)
 
@@ -59,7 +59,7 @@ docker run coalition-bot
 | `/connect_zwift` | Everyone | Plain link; the app's own login gates the page |
 | `/help` | Team Member | |
 | `/join_the_coalition` | Everyone | |
-| `/team_links` | Team Member | |
+| `/team_links` | Team Member | Plain link; the app's own login gates the page |
 | `/my_profile` | Team Member | |
 | `/teammate_profile` | Team Member | |
 | `/in_channel` | Team Member | |

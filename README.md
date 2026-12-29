@@ -11,7 +11,7 @@ A Discord bot for managing Zwift racing teams. Built with [py-cord](https://docs
 | `/help` | Get philosophical wisdom about Zwift racing | Team Member | |
 | `/create_account` | Get the link to create a team account | Everyone | |
 | `/join_the_coalition` | Apply to join the team (membership application form) | Everyone | |
-| `/team_links` | Generate a magic link to access the team links page | Team Member | |
+| `/team_links` | Get a link to the team links page | Team Member | |
 | `/my_profile` | View your ZwiftPower and Zwift Racing profile | Team Member | |
 | `/teammate_profile` | Search and view a teammate's profile | Team Member | |
 | `/in_channel` | Get filtered roster link for members in current channel | Team Member | |
@@ -135,7 +135,7 @@ docker run --env-file .env coalition-bot
 │       ├── join_coalition.py # /join_the_coalition membership application
 │       ├── member_sync.py    # /sync_members, periodic member push, member-leave hook
 │       ├── role_sync.py      # Role syncing commands and listeners
-│       ├── team_links.py     # Magic link generation
+│       ├── team_links.py     # Link to the Team Links page
 │       ├── welcome.py        # Welcome messages, /test_welcome command
 │       └── zwiftpower.py     # ZwiftPower/ZwiftRacing profile commands
 ├── Dockerfile
