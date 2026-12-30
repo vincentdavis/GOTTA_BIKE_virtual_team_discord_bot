@@ -55,7 +55,7 @@ docker run coalition-bot
 |---------|------------|-------|
 | `/audio_channel` | Everyone | |
 | `/availability` | Team Member | The platform decides who may post for a squad |
-| `/lets_race` | Team Member | Only works in a thread linked to a scheduled race |
+| `/lets_race` | Team Member | Works in a thread linked to a scheduled race, and in a race-series squad's channel or any thread there |
 | `/connect_zwift` | Everyone | Plain link; the app's own login gates the page |
 | `/help` | Team Member | |
 | `/join_the_coalition` | Everyone | |
@@ -107,7 +107,7 @@ Two paths, each matching an endpoint on the platform:
 
 ### Lets Race (`src/cogs/lets_race.py`)
 
-`/lets_race` posts a race's start time, course link and voice channel in the race's thread, as a **public reply from this bot** that mentions nobody. `GET {DBOT_API_URL}/lets_race` takes `channel_id` (**the thread itself**, not its parent: the platform finds the race by its thread link) and, when one matches, `voice_channel_id` from `companion_voice_channel` (shared with `/audio_channel`), used only when the squad has no voice channel on the site. The platform words the message.
+`/lets_race` posts a race's start time, course and voice channel, as a **public reply from this bot** that mentions nobody. `GET {DBOT_API_URL}/lets_race` takes `channel_id` (**the thread itself** when run in one: the platform finds a scheduled race by its thread link), `parent_channel_id` for a thread only (it finds a race-series squad, and so its next stage, by the squad's channel) and, when one matches, `voice_channel_id` from `companion_voice_channel` (shared with `/audio_channel`), used only when the squad has no voice channel on the site. The platform words the message.
 
 The answer's `status` is `ready` or `refused`. The reply is deferred publicly, and Discord makes the first follow-up as public as the deferral, so a refusal deletes the deferred reply before it answers privately.
 

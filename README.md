@@ -16,7 +16,7 @@ A Discord bot for managing Zwift racing teams. Built with [py-cord](https://docs
 | `/teammate_profile` | Search and view a teammate's profile | Team Member | |
 | `/in_channel` | Get filtered roster link for members in current channel | Team Member | |
 | `/availability` | Ask your squad to check their availability for the next race (race series only) | Team Member | Posts in the squad's channel |
-| `/lets_race` | Post a race's start time, course and voice channel | Team Member | Run it in the race's thread; everybody there sees it |
+| `/lets_race` | Post a race's start time, course and voice channel | Team Member | Run it in the race's thread, or in a race-series squad's channel for its next stage; everybody there sees it |
 | `/sync_my_roles` | Sync your Discord roles to the team database | Everyone | |
 | `/sync_roles` | Manually sync all guild roles to the database | Administrator | |
 | `/sync_members` | Sync all guild members to the database | Administrator | |
@@ -131,7 +131,7 @@ docker run --env-file .env coalition-bot
 │       ├── diagnostics.py    # /diag debug command
 │       ├── in_channel.py     # /in_channel filtered roster command
 │       ├── availability.py   # /availability post and its button
-│       ├── lets_race.py      # /lets_race message in a race's thread
+│       ├── lets_race.py      # /lets_race message in a race's thread or a series squad's channel
 │       ├── join_coalition.py # /join_the_coalition membership application
 │       ├── member_sync.py    # /sync_members, periodic member push, member-leave hook
 │       ├── role_sync.py      # Role syncing commands and listeners

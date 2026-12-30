@@ -10,7 +10,7 @@ import httpx
 from src.cogs.audio_channel import AudioChannel
 from src.cogs.lets_race import LetsRace
 
-GUILD, THREAD, RIDER, VOICE = 1, 1234, 42, 888
+GUILD, CHANNEL, THREAD, RIDER, VOICE = 1, 555, 1234, 42, 888
 READY = {"status": "ready", "message": "Let's race!"}
 REFUSED = {"status": "refused", "message": "Not a race thread"}
 
@@ -65,12 +65,13 @@ class LetsRaceTest(unittest.IsolatedAsyncioTestCase):
             raise answer
         return answer
 
-    def context(self, *, voices=("Squad-A1 Voice",), roles=()) -> MagicMock:
-        """Build the context of a command run in a thread of #squad-a1.
+    def context(self, *, voices=("Squad-A1 Voice",), roles=(), in_thread=True) -> MagicMock:
+        """Build the context of a command run in a thread of #squad-a1, or in the channel itself.
 
         Args:
             voices: The server's voice channels, by name.
             roles: The rider's role ids.
+            in_thread: False for the channel itself.
 
         Returns:
             The context. `ctx.calls` lists what was sent to Discord, in order.
@@ -78,9 +79,11 @@ class LetsRaceTest(unittest.IsolatedAsyncioTestCase):
         """
         author = MagicMock(spec=discord.Member, id=RIDER, roles=[SimpleNamespace(id=role) for role in roles])
         channels = [_channel(discord.VoiceChannel, name, id=VOICE, mention=f"<#{VOICE}>") for name in voices]
-        ctx = MagicMock(author=author, channel_id=THREAD, guild=SimpleNamespace(id=GUILD, voice_channels=channels))
-        parent = _channel(discord.TextChannel, "squad-a1")
-        ctx.channel = _channel(discord.Thread, "Race 1 Dec 30", id=THREAD, parent=parent)
+        ctx = MagicMock(author=author, guild=SimpleNamespace(id=GUILD, voice_channels=channels))
+        ctx.channel = _channel(discord.TextChannel, "squad-a1", id=CHANNEL)
+        if in_thread:
+            ctx.channel = _channel(discord.Thread, "Race 1 Dec 30", id=THREAD, parent=ctx.channel, parent_id=CHANNEL)
+        ctx.channel_id = ctx.channel.id
         ctx.calls = MagicMock()
         for name in ("defer", "delete", "respond"):
             mock = AsyncMock()
@@ -102,25 +105,36 @@ class LetsRaceTest(unittest.IsolatedAsyncioTestCase):
         return [call[0] for call in ctx.calls.mock_calls]
 
     async def test_the_race_is_posted_for_everybody_in_the_thread(self):
-        """The thread itself is sent, not its parent, and nobody is mentioned."""
+        """The thread is sent with its channel, and nobody is mentioned."""
         self.answers = [httpx.Response(200, json=READY)]
         ctx = self.context()
         self.assertEqual(await self.run_command(ctx), ["defer", "respond"])
 
         request = self.requests[0]
         self.assertEqual(request.url.path, "/api/dbot/lets_race")
-        self.assertEqual(dict(request.url.params), {"channel_id": str(THREAD), "voice_channel_id": str(VOICE)})
+        self.assertEqual(
+            dict(request.url.params),
+            {"channel_id": str(THREAD), "parent_channel_id": str(CHANNEL), "voice_channel_id": str(VOICE)},
+        )
         self.assertEqual(request.headers["X-Discord-User-Id"], str(RIDER))
         ctx.defer.assert_awaited_once_with()
         self.assertEqual(ctx.respond.await_args.args, ("Let's race!",))
         self.assertNotIn("ephemeral", ctx.respond.await_args.kwargs)
         self.assertFalse(ctx.respond.await_args.kwargs["allowed_mentions"].everyone)
 
+    async def test_a_channel_has_no_parent_to_send(self):
+        """The platform tells a thread from a channel by the parent."""
+        self.answers = [httpx.Response(200, json=READY)]
+        await self.run_command(self.context(in_thread=False))
+        self.assertEqual(
+            dict(self.requests[0].url.params), {"channel_id": str(CHANNEL), "voice_channel_id": str(VOICE)}
+        )
+
     async def test_no_voice_channel_is_sent_when_none_matches(self):
         """The platform then says it is not set, unless the squad has its own."""
         self.answers = [httpx.Response(200, json=READY)]
         await self.run_command(self.context(voices=("Lobby",)))
-        self.assertEqual(dict(self.requests[0].url.params), {"channel_id": str(THREAD)})
+        self.assertNotIn("voice_channel_id", self.requests[0].url.params)
 
     async def test_what_went_wrong_is_private(self):
         """The public "thinking..." is removed first, or the reply would be public like it."""

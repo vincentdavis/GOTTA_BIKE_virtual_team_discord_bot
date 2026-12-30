@@ -1,4 +1,4 @@
-"""Lets race cog: `/lets_race` posts a race's start, course and voice channel in its thread."""
+"""Lets race cog: `/lets_race` posts a race's start, course and voice channel where it is run."""
 
 import os
 
@@ -11,7 +11,7 @@ from src.cogs.audio_channel import companion_voice_channel
 
 
 class LetsRace(commands.Cog):
-    """Cog for calling a race's riders together in its thread."""
+    """Cog for calling a race's riders together in its thread, or in a race-series squad's channel."""
 
     def __init__(self, bot: commands.Bot):
         self.bot = bot
@@ -42,7 +42,7 @@ class LetsRace(commands.Cog):
         return any(str(role.id) == self.team_member_role_id for role in member.roles)
 
     async def _fetch_message(self, ctx: discord.ApplicationContext) -> tuple[bool, str]:
-        """Ask the platform for the message about the race this thread belongs to.
+        """Ask the platform for the message about the race this thread or channel is for.
 
         Args:
             ctx: The command's context.
@@ -58,6 +58,9 @@ class LetsRace(commands.Cog):
             "X-Discord-User-Id": str(ctx.author.id),
         }
         params = {"channel_id": str(ctx.channel_id)}
+        # A race-series squad is found by its channel, from any thread there.
+        if isinstance(ctx.channel, discord.Thread) and ctx.channel.parent_id:
+            params["parent_channel_id"] = str(ctx.channel.parent_id)
         # Used when the squad has no voice channel set on the site.
         voice = companion_voice_channel(ctx.guild, ctx.channel)
         if voice:
@@ -74,11 +77,9 @@ class LetsRace(commands.Cog):
         answer = response.json()
         return answer["status"] == "ready", answer["message"]
 
-    @discord.slash_command(
-        name="lets_race", description="Post this race's start time, course and voice channel in its thread"
-    )
+    @discord.slash_command(name="lets_race", description="Post your race's start time, course and voice channel here")
     async def lets_race(self, ctx: discord.ApplicationContext):
-        """Post the race's details in its thread, where everybody there can see them."""
+        """Post the race's details where the command was run, for everybody there."""
         if not ctx.guild or not isinstance(ctx.author, discord.Member):
             await ctx.respond("This command can only be used in a server.", ephemeral=True)
             return
